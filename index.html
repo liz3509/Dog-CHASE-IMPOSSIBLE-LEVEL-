@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dog Escape - 4 Direction Chase 🐶😺</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      font-family: 'Comic Sans MS', cursive;
+      color: #fff;
+      user-select: none;
+    }
+    .game-container {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 25px;
+      background: rgba(0,0,0,0.9);
+      border-radius: 25px;
+      padding: 30px;
+      box-shadow: 0 0 40px rgba(255,107,53,0.5);
+      max-width: 1250px;
+      width: 100%;
+    }
+    @media (max-width: 950px) { .game-container { grid-template-columns: 1fr; } }
+    canvas {
+      border: 8px solid #ff6b35 !important;
+      border-radius: 20px;
+      background: #87CEEB !important;
+      display: block;
+      max-width: 100%;
+      height: 450px;
+      width: 450px;
+      box-shadow: 0 15px 35px rgba(255,107,53,0.8);
+    }
+    .ui { display: flex; flex-direction: column; gap: 25px; }
+    .title { 
+      font-size: 36px; 
+      text-align: center; 
+      color: #ff6b35; 
+      text-shadow: 0 0 20px #ff6b35;
+      margin-bottom: 15px; 
+    }
+    .timer {
+      font-size: 28px;
+      font-weight: bold;
+      text-align: center;
+      padding: 20px;
+      background: rgba(46,204,196,0.4);
+      border-radius: 20px;
+      color: white !important;
+    }
+    .start-btn, .play-again, .stop-btn {
+      background: linear-gradient(45deg, #ff6b35, #f7931e);
+      color: white !important;
+      border: none;
+      padding: 20px 30px;
+      font-size: 20px;
+      font-weight: bold;
+      border-radius: 25px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(255,107,53,0.6);
+      transition: all 0.3s;
+      width: 100%;
+      margin: 10px 0;
+    }
+    .play-again { background: linear-gradient(45deg, #2ecc71, #27ae60); }
+    .stop-btn { background: linear-gradient(45deg, #95a5a6, #7f8c8d); }
+    .start-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(255,107,53,0.8); }
+    .instructions {
+      background: rgba(255,255,255,0.15);
+      padding: 25px;
+      border-radius: 20px;
+      line-height: 1.7;
+      font-size: 18px;
+      color: white !important;
+    }
+    .spotify {
+      background: rgba(30,215,96,0.25);
+      padding: 25px;
+      border-radius: 20px;
+      text-align: center;
+    }
+    .spotify h3 { margin-bottom: 20px; color: #1DB954; font-size: 24px; }
+    .spotify iframe { border-radius: 15px; width: 100%; height: 350px; border: none; }
+    .game-over, .victory {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.95);
+      padding: 50px;
+      border-radius: 25px;
+      text-align: center;
+      font-size: 32px;
+      color: #ffd700 !important;
+      box-shadow: 0 0 60px #ffd700;
+      z-index: 1000;
+      display: none;
+      border: 5px solid #ffd700;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <div>
+      <div class="title">🐶 DOG ESCAPE - 4 DIRECTION CHASE 🐶</div>
+      
+      <div id="startScreen">
+        <div class="timer">⏱️ SURVIVE 60 SECONDS *IMPOSSIBLE LEVEL!*</div>
+        
+        <div class="instructions">
+          <strong>🎮 USE WASD/ARROW KEYS</strong><br>
+          • 4 CATS start from 4 DIRECTIONS (corners)<br>
+          • Starts some what slow.. dog has a chance!<br>
+          • Don't let the pressure get to you!<br>
+          • Play some music to make the game funner! * It's my spotify playlist!*<br>
+          <br>
+          • Survive 60s = 🎉 DOG TREATS!
+        </div>
+        <button class="start-btn" id="startBtn">🚀 START 4-WAY CHASE!</button>
+      </div>
+
+      <div id="gameScreen" style="display: none;">
+        <div class="timer">
+          ⏱️ <span id="gameTimer">60</span>s | 
+          🏃 <span id="distance">0</span>m | 
+          <span id="speedText" style="color: #e74c3c; font-weight: bold;">SPEED: <span id="speedLevel">1x</span></span>
+        </div>
+        <canvas id="gameCanvas" width="450" height="450"></canvas>
+      </div>
+    </div>
+
+    <div class="ui">
+      <div class="spotify">
+        <h3>🎵 ESCAPE MUSIC</h3>
+        <iframe data-testid="embed-iframe" style="border-radius:12px" src="https://open.spotify.com/embed/playlist/6gNDRak8pZMeiAhRxO1WcP?utm_source=generator" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div class="game-over" id="gameOver">
+    <div style="font-size: 44px; margin-bottom: 20px;">😿 CAUGHT BY CATS!</div>
+    <div style="font-size: 28px; margin-bottom: 30px;">🏃 Survived: <span id="finalDistance">0</span>m</div>
+    <button class="play-again" onclick="playAgain()">🔄 PLAY AGAIN</button>
+    <button class="stop-btn" onclick="stopGame()">⏹️ STOP</button>
+  </div>
+
+  <div class="victory" id="victory">
+    <div style="font-size: 48px; margin-bottom: 15px;">🎉 DOG ESCAPED!</div>
+    <div style="font-size: 36px; margin-bottom: 20px;">🥩🥩🥩 DOG TREATS! 🥩🥩🥩</div>
+    <div style="font-size: 28px; margin-bottom: 30px;">🏃 Survived: <span id="winDistance">0</span>m</div>
+    <button class="play-again" onclick="playAgain()">🔄 AGAIN!</button>
+    <button class="stop-btn" onclick="stopGame()">⏹️ ENOUGH</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const startScreen = document.getElementById('startScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const gameOver = document.getElementById('gameOver');
+    const victory = document.getElementById('victory');
+    const gameTimer = document.getElementById('gameTimer');
+    const distanceEl = document.getElementById('distance');
+    const finalDistanceEl = document.getElementById('finalDistance');
+    const winDistanceEl = document.getElementById('winDistance');
+    const speedLevelEl = document.getElementById('speedLevel');
+    const speedTextEl = document.getElementById('speedText');
+
+    let game = {
+      timeLeft: 60,
+      distance: 0,
+      playing: false,
+      baseCatSpeed: 80,    // Starting speed (reasonable)
+      dogSpeed: 12,
+      dog: { x: 225, y: 225, speed: 12 },
+      cats: [],
+      startTime: 0
+    };
+
+    let keys = {};
+    let gameLoopId;
+
+    document.addEventListener('keydown', (e) => {
+      keys[e.key.toLowerCase()] = true;
+      e.preventDefault();
+    });
+    document.addEventListener('keyup', (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    function getCurrentCatSpeed() {
+      const elapsed = (Date.now() - game.startTime) / 1000;
+      const progress = Math.min(elapsed / 60, 1); // 0 to 1 over 60 seconds
+      const speedMultiplier = 1 + (progress * 3); // 1x to 4x speed
+      return game.baseCatSpeed * speedMultiplier;
+    }
+
+    function updateGame() {
+      if (!game.playing) return;
+
+      // Smooth dog movement
+      const speed = game.dogSpeed;
+      if (keys['w'] || keys['arrowup']) game.dog.y -= speed;
+      if (keys['s'] || keys['arrowdown']) game.dog.y += speed;
+      if (keys['a'] || keys['arrowleft']) game.dog.x -= speed;
+      if (keys['d'] || keys['arrowright']) game.dog.x += speed;
+
+      game.dog.x = Math.max(45, Math.min(405, game.dog.x));
+      game.dog.y = Math.max(45, Math.min(405, game.dog.y));
+
+      // **4 CATS FROM 4 DIFFERENT DIRECTIONS**
+      const currentSpeed = getCurrentCatSpeed();
+      game.cats.forEach(cat => {
+        const dx = game.dog.x - cat.x;
+        const dy = game.dog.y - cat.y;
+        const distance = Math.sqrt(dx*dx + dy*dy);
+        
+        if (distance > 35) {
+          cat.x += (dx / distance) * currentSpeed * 0.08;
+          cat.y += (dy / distance) * currentSpeed * 0.08;
+        }
+        
+        cat.x = Math.max(45, Math.min(405, cat.x));
+        cat.y = Math.max(45, Math.min(405, cat.y));
+      });
+
+      // Collision detection
+      game.cats.forEach(cat => {
+        const dx = game.dog.x - cat.x;
+        const dy = game.dog.y - cat.y;
+        if (Math.sqrt(dx*dx + dy*dy) < 32) {
+          gameOverScreen();
+          return;
+        }
+      });
+
+      // Update timer and UI
+      const elapsed = (Date.now() - game.startTime) / 1000;
+      game.timeLeft = Math.max(0, 60 - elapsed);
+      game.distance = elapsed * 10;
+      
+      gameTimer.textContent = Math.ceil(game.timeLeft);
+      distanceEl.textContent = Math.floor(game.distance);
+      
+      // Speed level display
+      const speedMultiplier = 1 + (elapsed / 60 * 3);
+      speedLevelEl.textContent = `${(speedMultiplier).toFixed(1)}x`;
+
+      if (game.timeLeft <= 0) {
+        victoryScreen();
+      }
+    }
+
+    function drawGame() {
+      // Sky background
+      ctx.fillStyle = '#87CEEB';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Grass
+      ctx.fillStyle = '#90EE90';
+      ctx.fillRect(0, 380, canvas.width, 70);
+
+      // Small trees in corners
+      ctx.fillStyle = '#8B4513';
+      ctx.fillRect(60, 220, 18, 90);
+      ctx.fillRect(370, 270, 18, 60);
+      ctx.fillRect(60, 320, 18, 60);
+      ctx.fillRect(370, 120, 18, 70);
+      ctx.fillStyle = '#228B22';
+      ctx.beginPath();
+      ctx.arc(69, 210, 25, 0, Math.PI*2);
+      ctx.arc(379, 260, 22, 0, Math.PI*2);
+      ctx.arc(69, 310, 22, 0, Math.PI*2);
+      ctx.arc(379, 110, 24, 0, Math.PI*2);
+      ctx.fill();
+
+      // Glowing dog
+      ctx.shadowColor = '#FFD700';
+      ctx.shadowBlur = 25;
+      ctx.fillStyle = '#FFA500';
+      ctx.font = 'bold 42px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🐶', game.dog.x, game.dog.y);
+      ctx.shadowBlur = 0;
+
+      // **4 CATS FROM 4 DIRECTIONS - DIFFERENT COLORS**
+      const catColors = ['#FF4444', '#44D7FF', '#FFAA44', '#AAFF44'];
+      game.cats.forEach((cat, i) => {
+        const currentSpeed = getCurrentCatSpeed();
+        ctx.shadowColor = catColors[i];
+        ctx.shadowBlur = 25 + (currentSpeed / 10);
+        ctx.fillStyle = catColors[i];
+        ctx.font = 'bold 36px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('😺', cat.x, cat.y);
+        ctx.shadowBlur = 0;
+      });
+
+      // Timer
+      ctx.fillStyle = 'white';
+      ctx.shadowColor = 'black';
+      ctx.shadowBlur = 8;
+      ctx.font = 'bold 45px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${Math.ceil(game.timeLeft)}s`, canvas.width/2, 60);
+      ctx.shadowBlur = 0;
+
+      // Speed warning
+      const elapsed = (Date.now() - game.startTime) / 1000;
+      ctx.fillStyle = elapsed > 30 ? '#FF0000' : '#FFAA00';
+      ctx.font = 'bold 22px Arial';
+      ctx.fillText('CATS GETTING FASTER!', canvas.width/2, 110);
+    }
+
+    function gameLoop() {
+      updateGame();
+      drawGame();
+      gameLoopId = requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+      cancelAnimationFrame(gameLoopId);
+      game.playing = true;
+      game.dog = { x: 225, y: 225, speed: 12 };
+      
+      // **4 CATS FROM 4 DIFFERENT CORNERS**
+      game.cats = [
+        { x: 80, y: 80 },     // Top-left
+        { x: 370, y: 80 },    // Top-right
+        { x: 80, y: 370 },    // Bottom-left
+        { x: 370, y: 370 }    // Bottom-right
+      ];
+      
+      game.startTime = Date.now();
+      speedLevelEl.textContent = '1.0x';
+      
+      startScreen.style.display = 'none';
+      gameScreen.style.display = 'block';
+      gameLoop();
+    }
+
+    function gameOverScreen() {
+      game.playing = false;
+      cancelAnimationFrame(gameLoopId);
+      finalDistanceEl.textContent = Math.floor(game.distance) + 'm';
+      gameOver.style.display = 'block';
+    }
+
+    function victoryScreen() {
+      game.playing = false;
+      cancelAnimationFrame(gameLoopId);
+      winDistanceEl.textContent = Math.floor(game.distance) + 'm';
+      victory.style.display = 'block';
+    }
+
+    function playAgain() {
+      gameOver.style.display = 'none';
+      victory.style.display = 'none';
+      startScreen.style.display = 'block';
+    }
+
+    function stopGame() {
+      gameOver.style.display = 'none';
+      victory.style.display = 'none';
+      startScreen.style.display = 'block';
+      game.playing = false;
+    }
+
+    document.getElementById('startBtn').onclick = startGame;
+    drawGame();
+  </script>
+</body>
+</html>
